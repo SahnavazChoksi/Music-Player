@@ -1,7 +1,21 @@
 package com.justjhoom.app;
 
 import android.Manifest;
+import android.app.Activity;
+import android.app.PendingIntent;
+import android.app.RecoverableSecurityException;
+import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
+import android.content.pm.PackageManager;
+import android.media.MediaScannerConnection;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.Collections;
 import android.content.Intent;
 import android.database.Cursor;
 import android.util.Base64;
@@ -30,7 +44,8 @@ import com.getcapacitor.annotation.PermissionCallback;
     permissions = {
         @Permission(alias = "audio", strings = { "android.permission.READ_MEDIA_AUDIO" }),
         @Permission(alias = "storage", strings = { Manifest.permission.READ_EXTERNAL_STORAGE }),
-        @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" })
+        @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" }),
+        @Permission(alias = "write", strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE })
     }
 )
 public class JJMediaPlugin extends Plugin {
@@ -40,6 +55,18 @@ public class JJMediaPlugin extends Plugin {
     @Override
     public void load() {
         instance = this;
+        writeLauncher = getActivity().registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), res -> {
+            PluginCall c = pendingWrite;
+            pendingWrite = null;
+            if (c == null) return;
+            if (res.getResultCode() == Activity.RESULT_OK) artPool.execute(() -> doWrite(c, false));
+            else {
+                JSObject r = new JSObject();
+                r.put("saved", false);
+                r.put("denied", true);
+                c.resolve(r);
+            }
+        });
     }
 
     private String audioAlias() {
@@ -155,6 +182,203 @@ public class JJMediaPlugin extends Plugin {
             }
             call.resolve(r);
         });
+    }
+
+    private ActivityResultLauncher<IntentSenderRequest> writeLauncher;
+    private PluginCall pendingWrite;
+
+    private void askToWrite(PluginCall call, PendingIntent pi) {
+        pendingWrite = call;
+        getActivity().runOnUiThread(() -> writeLauncher.launch(new IntentSenderRequest.Builder(pi.getIntentSender()).build()));
+    }
+
+    /**
+     * Writes the song name, singer and cover into the file itself and renames it to "Singer - Song",
+     * after Android's own "Allow JustJhoom to modify this audio file?" prompt.
+     */
+    @PluginMethod
+    public void saveToFile(PluginCall call) {
+        long id = num(call, "id");
+        if (id < 0) {
+            call.reject("No such song");
+            return;
+        }
+        Uri uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+        if (Build.VERSION.SDK_INT >= 30) {
+            int granted = getContext().checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(), android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if (granted != PackageManager.PERMISSION_GRANTED) {
+                askToWrite(call, MediaStore.createWriteRequest(getContext().getContentResolver(), Collections.singletonList(uri)));
+                return;
+            }
+        } else if (Build.VERSION.SDK_INT < 29 && getPermissionState("write") != PermissionState.GRANTED) {
+            requestPermissionForAlias("write", call, "writePermCallback");
+            return;
+        }
+        artPool.execute(() -> doWrite(call, true));
+    }
+
+    @PermissionCallback
+    private void writePermCallback(PluginCall call) {
+        if (getPermissionState("write") == PermissionState.GRANTED) artPool.execute(() -> doWrite(call, false));
+        else {
+            JSObject r = new JSObject();
+            r.put("saved", false);
+            r.put("denied", true);
+            call.resolve(r);
+        }
+    }
+
+    private static byte[] readAll(InputStream in) throws Exception {
+        try (InputStream i = in; ByteArrayOutputStream o = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = i.read(buf)) > 0) o.write(buf, 0, n);
+            return o.toByteArray();
+        }
+    }
+
+    private static String cleanFileName(String s) {
+        String n = s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", " ").replaceAll("\\s+", " ").trim();
+        if (n.length() > 120) n = n.substring(0, 120).trim();
+        return n;
+    }
+
+    private void doWrite(PluginCall call, boolean mayAsk) {
+        if (call.getArray("items") != null) {
+            doWriteAll(call);
+            return;
+        }
+        try {
+            call.resolve(writeOne(num(call, "id"), call.getString("title", "").trim(), call.getString("artist", "").trim(), Boolean.TRUE.equals(call.getBoolean("rename", true))));
+        } catch (SecurityException se) {
+            if (mayAsk && Build.VERSION.SDK_INT >= 29 && se instanceof RecoverableSecurityException) {
+                askToWrite(call, ((RecoverableSecurityException) se).getUserAction().getActionIntent());
+                return;
+            }
+            call.reject("Android did not allow changing this file");
+        } catch (Exception e) {
+            call.reject("Could not change the file: " + e.getMessage());
+        }
+    }
+
+    /** Saves many edited songs into their files, after one Android prompt for all of them. */
+    @PluginMethod
+    public void saveAllToFiles(PluginCall call) {
+        JSArray items = call.getArray("items");
+        if (items == null || items.length() == 0) {
+            call.reject("Nothing to save");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            java.util.ArrayList<Uri> need = new java.util.ArrayList<>();
+            for (int i = 0; i < items.length(); i++) {
+                long id = items.optJSONObject(i) == null ? -1 : items.optJSONObject(i).optLong("id", -1);
+                if (id < 0) continue;
+                Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+                if (getContext().checkUriPermission(u, android.os.Process.myPid(), android.os.Process.myUid(), android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != PackageManager.PERMISSION_GRANTED) need.add(u);
+            }
+            if (!need.isEmpty()) {
+                askToWrite(call, MediaStore.createWriteRequest(getContext().getContentResolver(), need));
+                return;
+            }
+        } else if (Build.VERSION.SDK_INT < 29 && getPermissionState("write") != PermissionState.GRANTED) {
+            requestPermissionForAlias("write", call, "writePermCallback");
+            return;
+        }
+        artPool.execute(() -> doWriteAll(call));
+    }
+
+    private void doWriteAll(PluginCall call) {
+        JSArray items = call.getArray("items");
+        int ok = 0, failed = 0;
+        JSArray done = new JSArray();
+        for (int i = 0; i < items.length(); i++) {
+            org.json.JSONObject it = items.optJSONObject(i);
+            if (it == null) continue;
+            try {
+                JSObject r = writeOne(it.optLong("id", -1), it.optString("title", "").trim(), it.optString("artist", "").trim(), true);
+                r.put("id", it.optLong("id", -1));
+                done.put(r);
+                ok++;
+            } catch (Exception e) {
+                failed++;
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("saved", ok);
+        r.put("failed", failed);
+        r.put("results", done);
+        call.resolve(r);
+    }
+
+    private JSObject writeOne(long id, String title, String artist, boolean rename) throws Exception {
+        ContentResolver cr = getContext().getContentResolver();
+        Uri uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+        String name = null, mime = null, path = null;
+        try (Cursor c = cr.query(uri, new String[] { MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.MIME_TYPE, MediaStore.Audio.Media.DATA }, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                name = c.getString(0);
+                mime = c.getString(1);
+                path = c.getString(2);
+            }
+        } catch (Exception ignored) {}
+        if (name == null) throw new Exception("Could not find the song on the phone");
+        int dot = name.lastIndexOf('.');
+        String ext = dot > 0 ? name.substring(dot) : "";
+        boolean mp3 = ".mp3".equalsIgnoreCase(ext) || "audio/mpeg".equals(mime);
+        boolean tagged = false, renamed = false;
+        String newName = name;
+        {
+            if (mp3) {
+                byte[] orig = readAll(cr.openInputStream(uri));
+                File art = JJArt.file(getContext(), id);
+                byte[] cover = art.exists() && art.length() > 0 ? readAll(new FileInputStream(art)) : null;
+                byte[] fresh = JJTag.write(orig, title, artist, cover);
+                try (OutputStream os = cr.openOutputStream(uri, "wt")) {
+                    os.write(fresh);
+                } catch (SecurityException se) {
+                    throw se;
+                } catch (Exception e) {
+                    try (OutputStream os = cr.openOutputStream(uri, "wt")) {
+                        os.write(orig);
+                    } catch (Exception ignored) {}
+                    throw e;
+                }
+                tagged = true;
+            }
+            if (rename && !title.isEmpty()) {
+                String base = cleanFileName(artist.isEmpty() ? title : artist + " - " + title);
+                String want = base + ext;
+                if (!base.isEmpty() && !want.equals(name)) {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        ContentValues v = new ContentValues();
+                        v.put(MediaStore.Audio.Media.DISPLAY_NAME, want);
+                        try {
+                            renamed = cr.update(uri, v, null, null) > 0;
+                        } catch (SecurityException se) {
+                            throw se;
+                        } catch (Exception ignored) {}
+                    } else if (path != null) {
+                        File f = new File(path);
+                        File g = new File(f.getParentFile(), want);
+                        if (!g.exists() && f.renameTo(g)) {
+                            renamed = true;
+                            path = g.getPath();
+                            MediaScannerConnection.scanFile(getContext(), new String[] { f.getPath(), g.getPath() }, null, null);
+                        }
+                    }
+                    if (renamed) newName = want;
+                }
+            }
+            if (path != null && Build.VERSION.SDK_INT < 30) MediaScannerConnection.scanFile(getContext(), new String[] { path }, null, null);
+        }
+        JSObject r = new JSObject();
+        r.put("saved", tagged || renamed);
+        r.put("tagged", tagged);
+        r.put("renamed", renamed);
+        r.put("mp3", mp3);
+        r.put("name", newName);
+        return r;
     }
 
     /** Forgets a song's cover. */

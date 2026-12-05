@@ -850,7 +850,7 @@ function editInfo(id){const t=byId[id];if(!t||t.s!=='local')return;closeMenu();l
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<form><h3>Edit info</h3><label class="ta">Song name<input name="t" maxlength="120"></label><label class="ta">Singer<input name="a" maxlength="120" placeholder="Unknown singer"></label>
   <div class="row" style="justify-content:flex-start;gap:12px;align-items:center"><div class="cv" style="width:64px;height:64px;border-radius:12px;overflow:hidden;flex:none">${tc(t)}</div><label class="btn" tabindex="0">${ic('plus')}Choose cover<input type="file" accept="image/*" hidden></label></div>
-  <small style="color:var(--mute);line-height:1.4">Change the name or singer and JustJhoom looks for the right cover again.</small>
+  <small style="color:var(--mute);line-height:1.4">Change the name or singer and JustJhoom looks for the right cover again${NATIVE&&id[0]==='D'?' and saves it into the song file on your phone':''}.</small>
   <div class="row"><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Save</button></div></form>`;
   document.body.appendChild(m);const f=m.querySelector('form');f.t.value=t.t;f.a.value=/^On this (phone|device)$/.test(t.a)?'':t.a;f.t.focus();
   for(const l of m.querySelectorAll('label.ta'))l.style.cssText='display:flex;flex-direction:column;gap:6px;font-size:14px';
@@ -860,7 +860,17 @@ function editInfo(id){const t=byId[id];if(!t||t.s!=='local')return;closeMenu();l
     S.edits[id]={t:nt,a:na};t.t=nt;if(na){t.a=na;t.af=false}else{t.a=id[0]==='D'?'On this phone':'On this device';t.af=true}save();
     if(pic)await setOwnCover(t,pic);else if(changed){t.art=null;delete S.cov[id];t.force=true;toast('Saved. Looking for a cover…');coverNow(t).then(r=>toast(r.src?'Cover found':'No cover found online. You can choose one from your photos.'))}
     else toast('Saved');
+    if(id[0]==='D')fileSave([{id:+id.slice(1),title:nt,artist:na}],false);
     renderNow();render()}}
+async function fileSave(items,many){if(!JJ||!items.length)return;
+  try{const r=many?await JJ.saveAllToFiles({items}):await JJ.saveToFile({...items[0],rename:true});
+    if(r.denied){toast('Android said no, so only JustJhoom shows the new name');return}
+    const ok=many?(r.results||[]).map(x=>'D'+x.id):(r.tagged||r.renamed)?['D'+items[0].id]:[];for(const k of ok)if(S.edits[k])S.edits[k].saved=1;
+    if(many){toast(r.saved?`Saved your edits into ${r.saved} song file${r.saved===1?'':'s'}${r.failed?` (${r.failed} could not be changed)`:''}`:'Could not change those files')}
+    else toast(r.tagged?'Saved to the file on your phone':r.renamed?`File renamed. Only MP3 files can store the song name inside.`:'Nothing to change in the file');
+    save();setTimeout(()=>nativeScan(true),2500)}
+  catch(e){toast((e&&e.message)||'Could not change the file')}}
+function editedItems(){return Object.entries(S.edits||{}).filter(([k,e])=>k[0]==='D'&&byId[k]&&!e.saved).map(([k,e])=>({id:+k.slice(1),title:e.t||byId[k].t,artist:e.a||''}))}
 function shrinkImg(file){return new Promise(res=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{const k=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res({blob:b,data:c.toDataURL('image/jpeg',.88)}),'image/jpeg',.88)};i.onerror=()=>res(null);i.src=u})}
 async function setOwnCover(t,file){const im=await shrinkImg(file);if(!im){toast('Could not open that picture');return}
   if(t.id[0]==='D'&&JJ){try{const r=await JJ.setCover({id:+t.id.slice(1),data:im.data});t.art=r.src;S.cov[t.id]=r.src;S.covOwn[t.id]=1}catch(e){toast('Could not save the cover');return}}
@@ -887,7 +897,7 @@ function bindNative(){const b=$('#nScan');if(b)b.onclick=()=>nativeScan(false)}
 let nPushT=0;
 function nativeNow(){if(!JJ||!cur)return;nPushT=Date.now();JJ.setNowPlaying({artId:cur.id[0]==='D'&&cur.art?+cur.id.slice(1):-1,title:cur.t,artist:cur.a,playing:!A.paused,position:A.currentTime||0,duration:isFinite(A.duration)?A.duration:(cur.d||0)}).catch(()=>{})}
 function nativeInit(){
-  nativeScan(true);
+  nativeScan(true).then(()=>{if(!S.filesSynced){S.filesSynced=1;save();const it=editedItems();if(it.length)fileSave(it,true)}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-nLast>20000)nativeScan(true)});
   A.addEventListener('play',()=>{nativeNow();if(!S.askedNotif){S.askedNotif=1;save();JJ.requestNotifications().catch(()=>{})}});
   A.addEventListener('pause',nativeNow);A.addEventListener('seeked',nativeNow);A.addEventListener('loadedmetadata',nativeNow);
