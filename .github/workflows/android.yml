@@ -33,6 +33,12 @@ jobs:
           java-version: 21
           cache: gradle
 
+      - name: Check the cover search services answer
+        continue-on-error: true
+        run: |
+          curl -sS -A "JustJhoom/1.0 (Android music player)" "https://itunes.apple.com/search?media=music&entity=song&limit=5&term=Die%20With%20A%20Smile%20Lady%20Gaga" | head -c 600; echo
+          curl -sS "https://api.deezer.com/search?limit=1&q=Die%20With%20A%20Smile%20Lady%20Gaga" | head -c 400; echo
+
       - name: Install Capacitor
         run: npm ci
 

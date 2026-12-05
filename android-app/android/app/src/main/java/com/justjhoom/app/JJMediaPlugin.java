@@ -128,7 +128,10 @@ public class JJMediaPlugin extends Plugin {
         artPool.execute(() -> {
             JSObject r = new JSObject();
             String how = id < 0 ? null : JJArt.find(getContext(), id, query, title, online);
-            if (how != null) {
+            if ("neterr".equals(how)) {
+                r.put("src", null);
+                r.put("how", "neterr");
+            } else if (how != null) {
                 File f = JJArt.file(getContext(), id);
                 r.put("src", "/jjart/" + id + "?v=" + f.lastModified());
                 r.put("how", how);

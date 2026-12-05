@@ -45,12 +45,24 @@ final class JJArt {
         if (out.exists() && out.length() > 0) return "cached";
         if (embedded(ctx, id, out)) return "embedded";
         if (online && query != null && query.trim().length() > 1) {
-            try {
-                if (itunes(query, title, out)) return "online";
-            } catch (Exception ignored) {}
-            try {
-                if (deezer(query, title, out)) return "online";
-            } catch (Exception ignored) {}
+            int fails = 0, tries = 0;
+            String[] qs = (title != null && title.trim().length() > 2 && !title.trim().equalsIgnoreCase(query.trim()))
+                ? new String[] { query, title }
+                : new String[] { query };
+            for (String q : qs) {
+                tries += 2;
+                try {
+                    if (itunes(q, title, out)) return "online";
+                } catch (Exception e) {
+                    fails++;
+                }
+                try {
+                    if (deezer(q, title, out)) return "online";
+                } catch (Exception e) {
+                    fails++;
+                }
+            }
+            if (fails == tries) return "neterr";
         }
         return null;
     }

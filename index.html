@@ -440,7 +440,13 @@ let db=null;
 function openDB(){return new Promise(res=>{try{const q=indexedDB.open('justjhoom',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};q.onsuccess=()=>res(db=q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
 function idb(mode,fn,store='files'){return new Promise(res=>{if(!db)return res(null);try{const tx=db.transaction(store,mode);const st=tx.objectStore(store);const q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null)}catch(e){res(null)}})}
 function flatWave(seed){const r=rng(seed);return Array.from({length:90},()=>String.fromCharCode(48+14+Math.floor(r()*18))).join('')}
-function addTrack(rec){const t={id:'L'+rec.id,key:rec.key||(rec.name+'|'+(rec.blob&&rec.blob.size)),t:rec.name,a:'On this device',m:'local',s:'local',d:rec.d||0,w:rec.w||flatWave(rec.id),h:[330,80,280,190,20][rec.id.charCodeAt(rec.id.length-1)%5],blob:rec.blob,added:rec.added};if(rec.art&&!t.art)t.art=URL.createObjectURL(rec.art);if(!byId[t.id])T.push(t);byId[t.id]=t;return t}
+function parseName(raw){let s=(raw||'').replace(/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|webm|amr|3gp|wma)$/i,'').replace(/_+/g,' ');
+  s=s.replace(/[\[(【{][^\])】}]*[\])】}]/g,' ').replace(/https?:\S+|www\.\S+|\S+\.(com|in|net|org|fm|co|info|me)\b/gi,' ')
+   .replace(/\b(official\s+(music\s+|lyric(al)?\s+)?(video|audio)|lyrics?\s+video|lyrical(\s+video)?|full\s+(video\s+)?song|video\s+song|audio\s+song|\d{3}\s?kbps|kbps|hd|hq|4k|mp3|youtube|vevo)\b/gi,' ')
+   .replace(/\s+/g,' ').trim().replace(/^[-–—|·:,\s]+|[-–—|·:,\s]+$/g,'');
+  let artist='';const m=s.match(/^(.+?)\s*[-–—|]\s+(.+)$/)||s.match(/^(.+?)\s+[-–—|]\s*(.+)$/);if(m){artist=m[1].trim();s=m[2].trim().replace(/\s+[-–—|]\s+.*$/,'')}
+  return {title:s||(raw||'Untitled'),artist}}
+function addTrack(rec){const pn=parseName(rec.name);const t={id:'L'+rec.id,key:rec.key||(rec.name+'|'+(rec.blob&&rec.blob.size)),t:pn.title,a:pn.artist||'On this device',af:!pn.artist,raw:rec.name,m:'local',s:'local',d:rec.d||0,w:rec.w||flatWave(rec.id),h:[330,80,280,190,20][rec.id.charCodeAt(rec.id.length-1)%5],blob:rec.blob,added:rec.added};if(rec.art&&!t.art)t.art=URL.createObjectURL(rec.art);if(!byId[t.id])T.push(t);byId[t.id]=t;return t}
 async function loadLocal(){await openDB();const all=await idb('readonly',st=>st.getAll());if(all&&all.length){all.forEach(r=>wantCover(addTrack(r)));if(['device','library'].includes(route())||route().startsWith('pl-')||route()==='liked')render()}}
 function probe(blob){return new Promise(res=>{const a=new Audio();const u=URL.createObjectURL(blob);let done=false;const fin=v=>{if(done)return;done=true;URL.revokeObjectURL(u);res(v)};a.preload='metadata';a.onloadedmetadata=()=>fin(isFinite(a.duration)?a.duration:0);a.onerror=()=>fin(-1);setTimeout(()=>fin(0),8000);a.src=u})}
 async function waveOf(blob){try{if(blob.size>60e6)return null;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const oc=new OC(1,44100,44100);const buf=await oc.decodeAudioData(await blob.arrayBuffer());const ch=buf.getChannelData(0),N=90,step=Math.floor(ch.length/N);const v=[];for(let k=0;k<N;k++){let s=0;for(let j=k*step;j<(k+1)*step;j+=16)s+=ch[j]*ch[j];v.push(Math.sqrt(s/(step/16)))}const mx=Math.max(...v),lo=Math.min(...v);return v.map(x=>String.fromCharCode(48+4+Math.floor((x-lo)/(mx-lo+1e-9)*36))).join('')}catch(e){return null}}
@@ -523,7 +529,7 @@ function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
 function trackMenu(id,btn,pid){
   closeMenu();const m=document.createElement('div');m.className='menu';
   const pls=S.pls.map(p=>`<button data-act="add" data-p="${p.id}">${ic('plus')}Add to ${esc(p.n)}</button>`).join('');
-  m.innerHTML=`<button data-act="next">${ic('next')}Play next</button><button data-act="queue">${ic('queue')}Add to queue</button><button data-act="like">${ic('heart')}${S.liked.includes(id)?'Remove from Liked':'Like'}</button><button data-act="share">${ic('share')}Share song card</button><hr>${pls}<button data-act="new">${ic('plus')}New playlist with this song</button>${pid?`<hr><button data-act="rm">${ic('x')}Remove from this playlist</button>`:''}${id[0]==='L'&&!NATIVE?`<hr><button data-act="del">${ic('x')}Remove from Your music</button>`:''}`;
+  m.innerHTML=`<button data-act="next">${ic('next')}Play next</button><button data-act="queue">${ic('queue')}Add to queue</button><button data-act="like">${ic('heart')}${S.liked.includes(id)?'Remove from Liked':'Like'}</button><button data-act="share">${ic('share')}Share song card</button>${id[0]==='D'||id[0]==='L'?`<button data-act="cover">${ic('search')}Find cover</button>`:''}<hr>${pls}<button data-act="new">${ic('plus')}New playlist with this song</button>${pid?`<hr><button data-act="rm">${ic('x')}Remove from this playlist</button>`:''}${id[0]==='L'&&!NATIVE?`<hr><button data-act="del">${ic('x')}Remove from Your music</button>`:''}`;
   document.body.appendChild(m);menuEl=m;
   const r=btn.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.right-mw))+'px';m.style.top=(r.bottom+mh>innerHeight-8?Math.max(8,r.top-mh):r.bottom)+'px';
@@ -532,6 +538,7 @@ function trackMenu(id,btn,pid){
     if(a==='queue'){upNext.push(id);toast('Added to queue');renderQueue()}
     if(a==='like')like(id,btn);
     if(a==='share')shareCard(id);
+    if(a==='cover'){const t=byId[id];delete S.cov[id];if(t.art&&S.cov[id]===undefined){}toast('Looking for a cover…');coverNow(t).then(r=>toast(r.src?'Cover found':r.err?'Could not reach the internet. Try again later.':`No cover found for "${cleanName(t).query}"`))}
     if(a==='add')addTo(b.dataset.p,id);
     if(a==='new')newPlaylist(id);
     if(a==='del'){delLocal(id)}
@@ -729,15 +736,10 @@ async function offlineUI(){const el=$('#offl');if(!el||NATIVE||!('caches' in win
 
 
 /* cover art for your own songs: picture inside the file, else an online match by title and artist */
-if(!S.cov)S.cov={};
+if(!S.cov)S.cov={};if(S.covV!==2){for(const k in S.cov)if(typeof S.cov[k]==='number')delete S.cov[k];S.covV=2}
 let svT=0;function saveSoon(){clearTimeout(svT);svT=setTimeout(save,1500)}
-function cleanName(t){let s=(t.t||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[\[(【{].*?[\])】}]/g,' ')
-  .replace(/https?:\S+|www\.\S+|\S+\.(com|in|net|org|fm|co|info)\b/gi,' ')
-  .replace(/\b(official|music|video|lyrics?|lyrical|audio|full song|hd|hq|4k|\d{3}\s?kbps|kbps|mp3|ringtone)\b/gi,' ')
-  .replace(/[_|~]+/g,' ').replace(/\s+/g,' ').trim();
-  let a=t.af||/^On this (phone|device)$/.test(t.a||'')?'':t.a||'';
-  if(!a&&/ - /.test(s)){const k=s.indexOf(' - ');a=s.slice(0,k);s=s.slice(k+3)}
-  return {title:s,query:(s+' '+a).trim()}}
+function cleanName(t){const p=parseName(t.t);const a=(t.af||/^On this (phone|device)$/.test(t.a||''))?p.artist:t.a;
+  const main=(a||'').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b)\s*/i)[0]||'';return {title:p.title,query:(p.title+' '+main).trim()}}
 function canOnline(t){return !/\b(voice|ptt|recording|recordings|record|call|memo|ringtones?|notifications?|alarms?)\b|^(aud|rec|ptt|voice)[-_ ]?\d/i.test((t.t||'')+' '+(t.folder||''))&&!/^[\d\s_.-]+$/.test(t.t||'')}
 function sameWord(a,b){const w=x=>new Set((x||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(v=>v.length>=2&&!/^\d+$/.test(v)));const A=w(a);if(!A.size)return true;for(const v of w(b))if(A.has(v))return true;return false}
 function jsonp(url){return new Promise(res=>{const cb='jj'+Math.random().toString(36).slice(2);const el=document.createElement('script');let to;const done=v=>{clearTimeout(to);delete window[cb];el.remove();res(v)};to=setTimeout(()=>done(null),9000);window[cb]=d=>done(d);el.onerror=()=>done(null);el.src=url+'&callback='+cb;document.head.appendChild(el)})}
@@ -752,18 +754,22 @@ async function id3Pic(blob){try{const hd=new Uint8Array(await blob.slice(0,10).a
       return new Blob([f.slice(q)],{type:mime.includes('/')?mime:'image/jpeg'})}
     p+=10+fs}}catch(e){}return null}
 async function findCover(t){
-  if(t.id[0]==='D'&&JJ){const q=cleanName(t);const r=await JJ.cover({id:+t.id.slice(1),query:q.query,title:q.title,online:canOnline(t)});return r&&r.src}
-  if(t.id[0]==='L'){const pic=t.blob&&await id3Pic(t.blob);if(pic){const rec=await idb('readonly',st=>st.get(t.id.slice(1)));if(rec){rec.art=pic;await idb('readwrite',st=>st.put(rec))}return URL.createObjectURL(pic)}
-    return canOnline(t)?await webLookup(t):null}
-  return null}
+  if(t.id[0]==='D'&&JJ){const q=cleanName(t);const r=await JJ.cover({id:+t.id.slice(1),query:q.query,title:q.title,online:canOnline(t)});return {src:r&&r.src,err:r&&r.how==='neterr'}}
+  if(t.id[0]==='L'){const pic=t.blob&&await id3Pic(t.blob);if(pic){const rec=await idb('readonly',st=>st.get(t.id.slice(1)));if(rec){rec.art=pic;await idb('readwrite',st=>st.put(rec))}return {src:URL.createObjectURL(pic)}}
+    if(!canOnline(t))return {};if(!navigator.onLine)return {err:true};return {src:await webLookup(t)}}
+  return {}}
 const covQ=[];let covBusy=false;
 function wantCover(t,front){if(!t||t.art||t.s!=='local')return;const c=S.cov[t.id];
   if(typeof c==='string'&&!c.startsWith('blob:')&&c!=='idb'){t.art=c;return}if(typeof c==='number'&&Date.now()-c<7*864e5)return;
   const i=covQ.indexOf(t);if(i>=0){if(!front)return;covQ.splice(i,1)}front?covQ.unshift(t):covQ.push(t);pumpCov()}
 async function pumpCov(){if(covBusy)return;covBusy=true;
-  while(covQ.length){const t=covQ.shift();if(!byId[t.id]||t.art)continue;let src=null;try{src=await findCover(t)}catch(e){}
-    if(src){S.cov[t.id]=src.startsWith('blob:')?'idb':src;t.art=src;showArt(t)}else S.cov[t.id]=Date.now();saveSoon();await new Promise(r=>setTimeout(r,250))}
+  while(covQ.length){const t=covQ.shift();if(!byId[t.id]||t.art)continue;await coverNow(t);await new Promise(r=>setTimeout(r,250))}
   covBusy=false}
+async function coverNow(t){let r={};try{r=await findCover(t)||{}}catch(e){r={err:true}}
+  if(r.src){S.cov[t.id]=r.src.startsWith('blob:')?'idb':r.src;t.art=r.src;showArt(t)}
+  else S.cov[t.id]=r.err?Date.now()-7*864e5+30*60e3:Date.now();saveSoon();return r}
+async function ensureCover(t){if(t.art||t.s!=='local')return;const c=S.cov[t.id];if(typeof c==='number'&&Date.now()-c<7*864e5)return;
+  await Promise.race([coverNow(t),new Promise(r=>setTimeout(r,9000))])}
 function showArt(t){for(const el of document.querySelectorAll(`svg[data-t="${t.id}"]`))el.outerHTML=tc(t);if(cur===t){setMeta(t);if(NATIVE)nativeNow()}}
 
 /* song cards to share on Instagram Stories, WhatsApp and so on */
@@ -791,26 +797,33 @@ async function drawCard(t,style){
   if(style==='blur'&&img){x.fillStyle='#000';x.fillRect(0,0,W,H);x.filter='blur(70px) saturate(1.35) brightness(.62)';x.drawImage(img,(W-H*1.2)/2,-H*.1,H*1.2,H*1.2);x.filter='none';
     const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,.05)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,W,H)}
   else if(style==='dark'){x.fillStyle='#111114';x.fillRect(0,0,W,H);const g=x.createRadialGradient(W/2,820,40,W/2,820,900);g.addColorStop(0,`hsla(${h},${s}%,45%,.45)`);g.addColorStop(1,'hsla(0,0%,0%,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
-  else if(light){x.fillStyle='#f5f3f0';x.fillRect(0,0,W,H);const g=x.createRadialGradient(W/2,820,40,W/2,820,900);g.addColorStop(0,`hsla(${h},${s}%,70%,.55)`);g.addColorStop(1,'hsla(0,0%,100%,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
+  else if(light){const g0=x.createLinearGradient(0,0,0,H);g0.addColorStop(0,`hsl(${h} ${s}% 86%)`);g0.addColorStop(1,'#f5f3f0');x.fillStyle=g0;x.fillRect(0,0,W,H);const g=x.createRadialGradient(W/2,820,40,W/2,820,900);g.addColorStop(0,`hsla(${h},${s}%,70%,.55)`);g.addColorStop(1,'hsla(0,0%,100%,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
   else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,`hsl(${h} ${s}% 44%)`);g.addColorStop(.55,`hsl(${h} ${s}% 27%)`);g.addColorStop(1,`hsl(${h} ${s}% 12%)`);x.fillStyle=g;x.fillRect(0,0,W,H)}
   const logo=await loadImg('icons/icon-192.png');
-  if(logo){x.save();rr(x,96,230,92,92,22);x.clip();x.drawImage(logo,96,230,92,92);x.restore()}
-  x.fillStyle=fg;x.font="700 50px 'DM Sans',system-ui,sans-serif";x.textBaseline='middle';x.fillText('JustJhoom',214,278);
-  const S0=888,cx=(W-S0)/2,cy=410;
-  x.save();x.shadowColor='rgba(0,0,0,.42)';x.shadowBlur=90;x.shadowOffsetY=34;rr(x,cx,cy,S0,S0,40);x.fillStyle=light?'#ddd':'#222';x.fill();x.restore();
-  x.save();rr(x,cx,cy,S0,S0,40);x.clip();if(img){const k=Math.max(S0/img.width,S0/img.height),iw=img.width*k,ih=img.height*k;x.drawImage(img,cx+(S0-iw)/2,cy+(S0-ih)/2,iw,ih)}x.restore();
-  x.textBaseline='alphabetic';x.fillStyle=fg;x.font="700 80px 'DM Sans',system-ui,sans-serif";
-  const tl=fitLines(x,t.t||'Untitled',S0,2);let y=cy+S0+140;for(const l of tl){x.fillText(l,cx,y);y+=92}
-  x.fillStyle=sub;x.font="500 46px 'DM Sans',system-ui,sans-serif";x.fillText(fitLines(x,t.a||'',S0,1)[0]||'',cx,y+2);
-  const by=H-280;x.fillStyle=light?'rgba(22,22,26,.08)':'rgba(255,255,255,.14)';rr(x,cx,by-50,S0,100,50);x.fill();
-  x.fillStyle=fg;for(let i=0;i<4;i++){const bh=[26,44,32,52][i];rr(x,cx+44+i*16,by-bh/2,9,bh,4.5);x.fill()}
-  x.font="600 38px 'DM Sans',system-ui,sans-serif";x.textBaseline='middle';x.fillText('Listening on JustJhoom',cx+132,by+2);
+  if(logo){x.save();rr(x,96,236,76,76,19);x.clip();x.drawImage(logo,96,236,76,76);x.restore()}
+  x.fillStyle=fg;x.textBaseline='middle';x.font="700 44px 'DM Sans',system-ui,sans-serif";x.fillText('JustJhoom',192,262);
+  x.fillStyle=sub;x.font="500 28px 'DM Sans',system-ui,sans-serif";x.fillText('NOW PLAYING',192,298);
+  const S0=820,cx=(W-S0)/2,cy=380;
+  x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=100;x.shadowOffsetY=40;rr(x,cx,cy,S0,S0,44);x.fillStyle=light?'#ddd':'#222';x.fill();x.restore();
+  x.save();rr(x,cx,cy,S0,S0,44);x.clip();if(img){const k=Math.max(S0/img.width,S0/img.height),iw=img.width*k,ih=img.height*k;x.drawImage(img,cx+(S0-iw)/2,cy+(S0-ih)/2,iw,ih)}x.restore();
+  x.textBaseline='alphabetic';let fs=86,tl;
+  for(;;){x.font=`700 ${fs}px 'DM Sans',system-ui,sans-serif`;tl=fitLines(x,t.t||'Untitled',S0,2);if(!tl.some(l=>l.endsWith('…'))||fs<=60)break;fs-=4}
+  let y=cy+S0+fs+50;x.fillStyle=fg;for(const l of tl){x.fillText(l,cx,y);y+=fs*1.1}
+  const artist=/^On this (phone|device)$/.test(t.a||'')?'':(t.a||'');
+  if(artist){x.fillStyle=sub;x.font="500 46px 'DM Sans',system-ui,sans-serif";x.fillText(fitLines(x,artist,S0,1)[0]||'',cx,y+6);y+=56}
+  const py=Math.max(y+40,H-330);x.fillStyle=light?'rgba(22,22,26,.14)':'rgba(255,255,255,.22)';rr(x,cx,py,S0,8,4);x.fill();
+  x.fillStyle=fg;rr(x,cx,py,S0*.38,8,4);x.fill();x.beginPath();x.arc(cx+S0*.38,py+4,13,0,Math.PI*2);x.fill();
+  if(t.d>0){const f=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');x.fillStyle=sub;x.font="500 30px 'DM Sans',system-ui,sans-serif";x.textBaseline='top';x.fillText(f(t.d*.38),cx,py+28);x.textAlign='right';x.fillText('-'+f(t.d*.62),cx+S0,py+28);x.textAlign='left'}
+  const by=Math.max(py+140,H-190);x.textBaseline='middle';x.font="600 34px 'DM Sans',system-ui,sans-serif";const label='Listening on JustJhoom',lw=x.measureText(label).width+110;
+  x.fillStyle=light?'rgba(22,22,26,.07)':'rgba(255,255,255,.13)';rr(x,(W-lw)/2,by-40,lw,80,40);x.fill();
+  x.fillStyle=fg;for(let i=0;i<4;i++){const bh=[18,32,24,38][i];rr(x,(W-lw)/2+34+i*12,by-bh/2,7,bh,3.5);x.fill()}
+  x.fillText(label,(W-lw)/2+96,by+1);
   return c}
 async function shareCard(id){const t=byId[id];if(!t)return;closeMenu();let style=CARD_STYLES[S.cardStyle]?S.cardStyle:'colour',canvas=null,busy=false;
   const m=document.createElement('div');m.className='modal share';
   m.innerHTML=`<div class="sheet" role="dialog" aria-label="Share song card"><div class="sh-prev"><img alt="Song card preview"></div><div class="chips">${Object.entries(CARD_STYLES).map(([k,v])=>`<button data-cs="${k}">${v}</button>`).join('')}</div><div class="row"><button class="btn" data-x>Close</button><button class="btn" data-save>Save</button><button class="btn pri" data-share>${ic('share')}Share</button></div></div>`;
   document.body.appendChild(m);
-  const draw=async()=>{for(const b of m.querySelectorAll('[data-cs]'))b.classList.toggle('on',b.dataset.cs===style);canvas=await drawCard(t,style);m.querySelector('img').src=canvas.toDataURL('image/jpeg',.85)};
+  const draw=async()=>{if(!t.art&&t.s==='local'){m.querySelector('img').alt='Finding the cover…';await ensureCover(t)}for(const b of m.querySelectorAll('[data-cs]'))b.classList.toggle('on',b.dataset.cs===style);canvas=await drawCard(t,style);m.querySelector('img').src=canvas.toDataURL('image/jpeg',.85)};
   const text=`${t.t}${t.a&&!/^On this/.test(t.a)?' by '+t.a:''} · on JustJhoom`;
   const file=()=>new Promise(r=>canvas.toBlob(b=>r(new File([b],'JustJhoom-card.png',{type:'image/png'})),'image/png'));
   const download=async()=>{const f=await file();const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
@@ -828,9 +841,9 @@ async function shareCard(id){const t=byId[id];if(!t)return;closeMenu();let style
 
 /* Android app glue */
 let nState='',nLast=0,nBusy=false;
-function addNative(r){const id='D'+r.id;const a=(!r.artist||r.artist==='<unknown>')?(r.folder||'On this phone'):r.artist;
+function addNative(r){const id='D'+r.id;const known=!!r.artist&&r.artist!=='<unknown>';const pn=parseName(r.title||r.name);const a=known?r.artist:(pn.artist||'On this phone');
   const t=byId[id]||{id,m:'local',s:'local',w:flatWave(id),h:[330,80,280,190,20][r.id%5]};
-  Object.assign(t,{folder:r.folder||'',af:a!==r.artist,key:'n'+r.id,t:r.title||r.name||'Untitled',a,d:Math.round((r.duration||0)/1000),src:'/jjmedia/'+r.id,added:(r.added||0)*1000});
+  Object.assign(t,{folder:r.folder||'',af:!known&&!pn.artist,raw:r.title||r.name,key:'n'+r.id,t:known?(r.title||pn.title):pn.title,a,d:Math.round((r.duration||0)/1000),src:'/jjmedia/'+r.id,added:(r.added||0)*1000});
   if(!byId[id])T.push(t);byId[id]=t;const c=S.cov[id];if(typeof c==='string'&&c.startsWith('/jjart/'))t.art=c;return t}
 async function nativeScan(quiet){if(!JJ||nBusy)return;nBusy=true;nLast=Date.now();
   try{const r=await JJ.scan();nState=r.granted?'ok':'denied';
