@@ -1,0 +1,9 @@
+{
+  "appId": "com.justjhoom.app",
+  "appName": "JustJhoom",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#07060a",
+    "allowMixedContent": false
+  }
+}
