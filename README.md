@@ -1,30 +1,52 @@
-# JustJhoom
+<p align="center">
+  <img src="icons/icon-192.png" width="96" alt="JustJhoom logo">
+</p>
 
-A free, installable music player for the web. Neon look, mood mixes, playlists, streaks and badges, a beat-reactive visualizer, and your own music from your device.
+<h1 align="center">JustJhoom</h1>
 
-## Features
+<p align="center">A free music player for Android and the web. All the music on your phone, with real covers, in a clean look you can change.</p>
 
-- 24 built-in public-domain (CC0) songs, volume-matched
-- Library, liked songs, playlists, search, queue, shuffle and repeat, sleep timer
-- Daily mix, five mood mixes, recently played, top songs
-- Daily streak, 20-minute goal ring and 10 badges
-- **Your music**: add songs from your device or link a music folder. Stored in the browser (IndexedDB), playable offline, usable in playlists
-- Installable (PWA): home-screen icon, works offline, lock-screen controls and background playback
-- Everything is one static site: `index.html`, `sw.js`, `manifest.webmanifest`, `icons/`, `audio/`
+<p align="center">
+  <a href="https://github.com/SahnavazChoksi/Music-Player/releases/latest/download/JustJhoom.apk"><img src="https://img.shields.io/badge/Download%20for%20Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+  &nbsp;
+  <a href="https://sahnavazchoksi.github.io/Music-Player/"><img src="https://img.shields.io/badge/Open%20in%20browser-Web%20app-ff4f8b?style=for-the-badge" alt="Open the web app"></a>
+</p>
 
-## Run locally
+<p align="center">
+  <img src="docs/home.png" width="230" alt="Home screen">
+  &nbsp;
+  <img src="docs/player.png" width="230" alt="Now playing">
+  &nbsp;
+  <img src="docs/share-card.png" width="230" alt="Share card for Instagram Stories">
+</p>
 
-Any static server works, for example:
+## Install on Android
 
-```
-python3 -m http.server 8000
-```
+1. On your phone, tap **[Download for Android](https://github.com/SahnavazChoksi/Music-Player/releases/latest/download/JustJhoom.apk)** to get `JustJhoom.apk`.
+2. Open the downloaded file. If Android asks, tap **Settings**, turn on **Allow from this source**, go back, and tap **Install**.
+3. Open JustJhoom and tap **Allow** when it asks for music and notifications.
 
-Then open http://localhost:8000. The service worker needs `localhost` or HTTPS.
+New versions use the same link. Install them over the old one and your playlists, likes and edits stay. Every version is listed on the [Releases page](https://github.com/SahnavazChoksi/Music-Player/releases).
 
-## Host it
+## What it does
 
-GitHub Pages: Settings, Pages, deploy from the `main` branch, root folder. Netlify, Vercel or Cloudflare Pages also work with no build step.
+- **All your music, by itself**: every song and audio file on the phone shows up in Your music, no adding needed
+- **Real covers**: uses the picture inside the file, or finds the right one online by song name and singer
+- **Edit info**: fix a song's name, singer or cover; the change is saved into the file too, and Undo puts it back
+- **Share cards**: a tall card with the cover and song name for Instagram Stories, WhatsApp and more
+- **Plays with the screen off**, with controls in the notification and on the lock screen
+- **Looks**: Simple, Light, Ocean, Sunset and Neon, plus a visualizer you can switch off
+- Playlists, liked songs, search, queue, shuffle, repeat, sleep timer, daily mix, mood mixes, streaks and badges
+- 24 free public-domain songs built in
+
+## Web app
+
+The same player runs in any browser at **[sahnavazchoksi.github.io/Music-Player](https://sahnavazchoksi.github.io/Music-Player/)** and can be installed to the home screen. It works offline. In the browser you add songs by picking files or linking a music folder.
+
+## For developers
+
+- Web app: one static site (`index.html`, `sw.js`, `manifest.webmanifest`, `icons/`, `audio/`). Run it with any static server, for example `python3 -m http.server 8000`.
+- Android app: a Capacitor wrapper in `android-app/` with a small native plugin for the music library, covers, file edits and the playback notification. GitHub Actions (`.github/workflows/android.yml`) builds the APK and publishes a release on every push to `main`.
 
 ## Music credits
 
