@@ -36,6 +36,19 @@ public class JJWebViewClient extends BridgeWebViewClient {
         if (path != null && path.startsWith("/jjmedia/")) {
             return serve(path.substring("/jjmedia/".length()), request.getRequestHeaders());
         }
+        if (path != null && path.startsWith("/jjart/")) {
+            try {
+                long id = Long.parseLong(path.substring("/jjart/".length()).replaceAll("[^0-9]", ""));
+                java.io.File f = JJArt.file(context, id);
+                if (!f.exists()) return notFound();
+                Map<String, String> h = new HashMap<>();
+                h.put("Cache-Control", "max-age=31536000");
+                h.put("Content-Length", String.valueOf(f.length()));
+                return new WebResourceResponse("image/jpeg", null, 200, "OK", h, new java.io.FileInputStream(f));
+            } catch (Exception e) {
+                return notFound();
+            }
+        }
         return super.shouldInterceptRequest(view, request);
     }
 

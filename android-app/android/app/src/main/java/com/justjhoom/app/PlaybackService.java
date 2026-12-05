@@ -31,6 +31,9 @@ public class PlaybackService extends Service {
     private MediaSession session;
     private PowerManager.WakeLock wakeLock;
     private Bitmap art;
+    private Bitmap defaultArt;
+    private String shownArt = "";
+    static volatile String artFile = null;
     private String title = "JustJhoom";
     private String artist = "";
     private boolean playing = false;
@@ -73,7 +76,8 @@ public class PlaybackService extends Service {
             ch.setShowBadge(false);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
-        art = BitmapFactory.decodeResource(getResources(), R.drawable.jj_art);
+        defaultArt = BitmapFactory.decodeResource(getResources(), R.drawable.jj_art);
+        art = defaultArt;
         session = new MediaSession(this, "JustJhoom");
         session.setCallback(
             new MediaSession.Callback() {
@@ -140,6 +144,15 @@ public class PlaybackService extends Service {
         playing = p;
         position = pos;
         duration = dur;
+        String want = artFile == null ? "" : artFile;
+        if (!want.equals(shownArt)) {
+            shownArt = want;
+            Bitmap bm = null;
+            try {
+                if (!want.isEmpty()) bm = BitmapFactory.decodeFile(want);
+            } catch (Exception ignored) {}
+            art = bm != null ? bm : defaultArt;
+        }
 
         session.setMetadata(
             new MediaMetadata.Builder()
