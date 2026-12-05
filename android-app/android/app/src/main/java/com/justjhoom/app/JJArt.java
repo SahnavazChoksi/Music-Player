@@ -87,14 +87,12 @@ final class JJArt {
         String url = "https://itunes.apple.com/search?media=music&entity=song&limit=5&term=" + URLEncoder.encode(query, "UTF-8");
         JSONArray res = new JSONObject(new String(get(url, 200_000), "UTF-8")).optJSONArray("results");
         if (res == null) return false;
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < res.length(); i++) {
-                JSONObject o = res.getJSONObject(i);
-                String art = o.optString("artworkUrl100", "");
-                if (art.isEmpty() || !matches(title, o.optString("trackName", ""))) continue;
-                if (pass == 0 && !artistOk(artist, o.optString("artistName", ""))) continue;
-                return save(get(art.replace("100x100bb", "600x600bb"), 3_000_000), out);
-            }
+        for (int i = 0; i < res.length(); i++) {
+            JSONObject o = res.getJSONObject(i);
+            String art = o.optString("artworkUrl100", "");
+            if (art.isEmpty() || !titleOk(title, o.optString("trackName", ""))) continue;
+            if (!artistOk(artist, o.optString("artistName", ""))) continue;
+            return save(get(art.replace("100x100bb", "600x600bb"), 3_000_000), out);
         }
         return false;
     }
@@ -103,17 +101,15 @@ final class JJArt {
         String url = "https://api.deezer.com/search?limit=5&q=" + URLEncoder.encode(query, "UTF-8");
         JSONArray res = new JSONObject(new String(get(url, 300_000), "UTF-8")).optJSONArray("data");
         if (res == null) return false;
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < res.length(); i++) {
-                JSONObject o = res.getJSONObject(i);
-                JSONObject album = o.optJSONObject("album");
-                if (album == null || !matches(title, o.optString("title", ""))) continue;
-                JSONObject ar = o.optJSONObject("artist");
-                if (pass == 0 && !artistOk(artist, ar == null ? "" : ar.optString("name", ""))) continue;
-                String art = album.optString("cover_xl", album.optString("cover_big", ""));
-                if (art.isEmpty()) continue;
-                return save(get(art, 3_000_000), out);
-            }
+        for (int i = 0; i < res.length(); i++) {
+            JSONObject o = res.getJSONObject(i);
+            JSONObject album = o.optJSONObject("album");
+            if (album == null || !titleOk(title, o.optString("title", ""))) continue;
+            JSONObject ar = o.optJSONObject("artist");
+            if (!artistOk(artist, ar == null ? "" : ar.optString("name", ""))) continue;
+            String art = album.optString("cover_xl", album.optString("cover_big", ""));
+            if (art.isEmpty()) continue;
+            return save(get(art, 3_000_000), out);
         }
         return false;
     }
@@ -126,10 +122,37 @@ final class JJArt {
         return false;
     }
 
-    /** True when no singer is known, or the found singer shares a word with ours. */
+    /** Letters and digits only, lower case, accents removed: "Lil Tjay" -> "liltjay". */
+    static String squash(String s) {
+        if (s == null) return "";
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "");
+    }
+
+    /** Same song name, ignoring brackets like "(feat. X)" or "- Remastered" on their side. */
+    static boolean titleOk(String ours, String theirs) {
+        String a = squash(ours);
+        if (a.isEmpty()) return false;
+        String t = theirs == null ? "" : theirs.replaceAll("[\\(\\[].*?[\\)\\]]", " ").replaceAll("\\s+-\\s+.*$", "");
+        String b = squash(t);
+        if (b.isEmpty()) return false;
+        if (a.equals(b)) return true;
+        int min = Math.min(a.length(), b.length());
+        return min >= 4 && (a.startsWith(b) || b.startsWith(a));
+    }
+
+    /** With a known singer, one of their names must be the same as one of ours ("Lil Tjay" is not "Lil Durk"). */
     static boolean artistOk(String ours, String theirs) {
         if (ours == null || ours.trim().isEmpty()) return true;
-        return matches(ours, theirs);
+        String re = "\\s*(?:,|&|/|;|\\bfeat\\.?|\\bft\\.?|\\bfeaturing\\b|\\bwith\\b|\\bx\\b|\\band\\b)\\s*";
+        for (String a : ours.split("(?i)" + re)) {
+            String x = squash(a);
+            if (x.length() < 2) continue;
+            for (String b : (theirs == null ? "" : theirs).split("(?i)" + re)) {
+                String y = squash(b);
+                if (y.length() >= 2 && (x.equals(y) || (Math.min(x.length(), y.length()) >= 5 && (x.contains(y) || y.contains(x))))) return true;
+            }
+        }
+        return false;
     }
 
     private static Set<String> words(String s) {

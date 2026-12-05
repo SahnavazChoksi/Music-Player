@@ -157,6 +157,14 @@ public class JJMediaPlugin extends Plugin {
         });
     }
 
+    /** Forgets a song's cover. */
+    @PluginMethod
+    public void removeCover(PluginCall call) {
+        long id = num(call, "id");
+        if (id >= 0) JJArt.file(getContext(), id).delete();
+        call.resolve();
+    }
+
     /** Saves a cover the person picked from their photos. */
     @PluginMethod
     public void setCover(final PluginCall call) {
