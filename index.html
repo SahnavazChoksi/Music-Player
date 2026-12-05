@@ -736,12 +736,12 @@ async function offlineUI(){const el=$('#offl');if(!el||NATIVE||!('caches' in win
 
 
 /* cover art for your own songs: picture inside the file, else an online match by title and artist */
-if(!S.cov)S.cov={};if(S.covV!==3){for(const k in S.cov)if(typeof S.cov[k]==='number')delete S.cov[k];S.covV=3}
+if(!S.cov)S.cov={};if(S.covV!==4){for(const k in S.cov)if(typeof S.cov[k]==='number')delete S.cov[k];S.covV=4}
 let svT=0;function saveSoon(){clearTimeout(svT);svT=setTimeout(save,1500)}
 function cleanName(t){const p=parseName(t.t);const a=(t.af||/^On this (phone|device)$/.test(t.a||''))?p.artist:t.a;
-  const main=(a||'').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b)\s*/i)[0]||'';return {title:p.title,query:(p.title+' '+main).trim()}}
-function canOnline(t){return !/\b(voice|ptt|recording|recordings|record|call|memo|ringtones?|notifications?|alarms?)\b|^(aud|rec|ptt|voice)[-_ ]?\d/i.test((t.t||'')+' '+(t.folder||''))&&!/^[\d\s_.-]+$/.test(t.t||'')}
-function sameWord(a,b){const w=x=>new Set((x||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(v=>v.length>=2&&!/^\d+$/.test(v)));const A=w(a);if(!A.size)return true;for(const v of w(b))if(A.has(v))return true;return false}
+  const main=(a||'').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b)\s*/i)[0]||'';return {title:p.title,artist:main,query:(p.title+' '+main).trim()}}
+function canOnline(t){return !/\b(voice|ptt|recording|recordings|record|call|memo|ringtones?|notifications?|alarms?)\b|^(aud|rec|ptt|voice)[-_ ]?\d/i.test((t.t||'')+' '+(t.folder||''))&&!(t.af&&/^[\d\s_.-]+$/.test(t.t||''))}
+function sameWord(a,b){const w=x=>new Set((x||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(v=>v.length>=2||/^\d$/.test(v)));const A=w(a);if(!A.size)return true;for(const v of w(b))if(A.has(v))return true;return false}
 function jsonp(url){return new Promise(res=>{const cb='jj'+Math.random().toString(36).slice(2);const el=document.createElement('script');let to;const done=v=>{clearTimeout(to);delete window[cb];el.remove();res(v)};to=setTimeout(()=>done(null),9000);window[cb]=d=>done(d);el.onerror=()=>done(null);el.src=url+'&callback='+cb;document.head.appendChild(el)})}
 async function webLookup(t){if(!navigator.onLine)return null;const q=cleanName(t);if(q.query.length<2)return null;
   const d=await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=5&term='+encodeURIComponent(q.query));
@@ -754,7 +754,7 @@ async function id3Pic(blob){try{const hd=new Uint8Array(await blob.slice(0,10).a
       return new Blob([f.slice(q)],{type:mime.includes('/')?mime:'image/jpeg'})}
     p+=10+fs}}catch(e){}return null}
 async function findCover(t){
-  if(t.id[0]==='D'&&JJ){const q=cleanName(t);const r=await JJ.cover({id:+t.id.slice(1),query:q.query,title:q.title,online:canOnline(t)});return {src:r&&r.src,err:r&&r.how==='neterr'}}
+  if(t.id[0]==='D'&&JJ){const q=cleanName(t);const r=await JJ.cover({id:+t.id.slice(1),query:q.query,title:q.title,artist:q.artist,online:canOnline(t)});return {src:r&&r.src,err:r&&r.how==='neterr'}}
   if(t.id[0]==='L'){const pic=t.blob&&await id3Pic(t.blob);if(pic){const rec=await idb('readonly',st=>st.get(t.id.slice(1)));if(rec){rec.art=pic;await idb('readwrite',st=>st.put(rec))}return {src:URL.createObjectURL(pic)}}
     if(!canOnline(t))return {};if(!navigator.onLine)return {err:true};return {src:await webLookup(t)}}
   return {}}

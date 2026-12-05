@@ -136,10 +136,11 @@ public class JJMediaPlugin extends Plugin {
         final long id = num(call, "id");
         final String query = call.getString("query", "");
         final String title = call.getString("title", "");
+        final String artist = call.getString("artist", "");
         final boolean online = Boolean.TRUE.equals(call.getBoolean("online", true));
         artPool.execute(() -> {
             JSObject r = new JSObject();
-            String how = id < 0 ? null : JJArt.find(getContext(), id, query, title, online);
+            String how = id < 0 ? null : JJArt.find(getContext(), id, query, title, artist, online);
             if ("neterr".equals(how)) {
                 r.put("src", null);
                 r.put("how", "neterr");

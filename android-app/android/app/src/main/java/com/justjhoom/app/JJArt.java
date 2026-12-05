@@ -40,7 +40,7 @@ final class JJArt {
     }
 
     /** Returns "embedded", "online", "cached" or null when nothing was found. */
-    static String find(Context ctx, long id, String query, String title, boolean online) {
+    static String find(Context ctx, long id, String query, String title, String artist, boolean online) {
         File out = file(ctx, id);
         if (out.exists() && out.length() > 0) return "cached";
         if (embedded(ctx, id, out)) return "embedded";
@@ -52,12 +52,12 @@ final class JJArt {
             for (String q : qs) {
                 tries += 2;
                 try {
-                    if (itunes(q, title, out)) return "online";
+                    if (itunes(q, title, artist, out)) return "online";
                 } catch (Exception e) {
                     fails++;
                 }
                 try {
-                    if (deezer(q, title, out)) return "online";
+                    if (deezer(q, title, artist, out)) return "online";
                 } catch (Exception e) {
                     fails++;
                 }
@@ -83,30 +83,37 @@ final class JJArt {
         }
     }
 
-    private static boolean itunes(String query, String title, File out) throws Exception {
+    private static boolean itunes(String query, String title, String artist, File out) throws Exception {
         String url = "https://itunes.apple.com/search?media=music&entity=song&limit=5&term=" + URLEncoder.encode(query, "UTF-8");
         JSONArray res = new JSONObject(new String(get(url, 200_000), "UTF-8")).optJSONArray("results");
         if (res == null) return false;
-        for (int i = 0; i < res.length(); i++) {
-            JSONObject o = res.getJSONObject(i);
-            String art = o.optString("artworkUrl100", "");
-            if (art.isEmpty() || !matches(title, o.optString("trackName", ""))) continue;
-            return save(get(art.replace("100x100bb", "600x600bb"), 3_000_000), out);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < res.length(); i++) {
+                JSONObject o = res.getJSONObject(i);
+                String art = o.optString("artworkUrl100", "");
+                if (art.isEmpty() || !matches(title, o.optString("trackName", ""))) continue;
+                if (pass == 0 && !artistOk(artist, o.optString("artistName", ""))) continue;
+                return save(get(art.replace("100x100bb", "600x600bb"), 3_000_000), out);
+            }
         }
         return false;
     }
 
-    private static boolean deezer(String query, String title, File out) throws Exception {
+    private static boolean deezer(String query, String title, String artist, File out) throws Exception {
         String url = "https://api.deezer.com/search?limit=5&q=" + URLEncoder.encode(query, "UTF-8");
         JSONArray res = new JSONObject(new String(get(url, 300_000), "UTF-8")).optJSONArray("data");
         if (res == null) return false;
-        for (int i = 0; i < res.length(); i++) {
-            JSONObject o = res.getJSONObject(i);
-            JSONObject album = o.optJSONObject("album");
-            if (album == null || !matches(title, o.optString("title", ""))) continue;
-            String art = album.optString("cover_xl", album.optString("cover_big", ""));
-            if (art.isEmpty()) continue;
-            return save(get(art, 3_000_000), out);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < res.length(); i++) {
+                JSONObject o = res.getJSONObject(i);
+                JSONObject album = o.optJSONObject("album");
+                if (album == null || !matches(title, o.optString("title", ""))) continue;
+                JSONObject ar = o.optJSONObject("artist");
+                if (pass == 0 && !artistOk(artist, ar == null ? "" : ar.optString("name", ""))) continue;
+                String art = album.optString("cover_xl", album.optString("cover_big", ""));
+                if (art.isEmpty()) continue;
+                return save(get(art, 3_000_000), out);
+            }
         }
         return false;
     }
@@ -119,11 +126,17 @@ final class JJArt {
         return false;
     }
 
+    /** True when no singer is known, or the found singer shares a word with ours. */
+    static boolean artistOk(String ours, String theirs) {
+        if (ours == null || ours.trim().isEmpty()) return true;
+        return matches(ours, theirs);
+    }
+
     private static Set<String> words(String s) {
         Set<String> out = new HashSet<>();
         if (s == null) return out;
         String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
-        for (String w : n.split("[^\\p{L}\\p{N}]+")) if (w.length() >= 3 || (w.length() >= 2 && !w.matches("[0-9]+"))) out.add(w);
+        for (String w : n.split("[^\\p{L}\\p{N}]+")) if (w.length() >= 2 || w.matches("[0-9]")) out.add(w);
         return out;
     }
 
