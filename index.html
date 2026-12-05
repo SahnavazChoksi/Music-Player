@@ -255,7 +255,7 @@ main{position:relative;overflow:auto;padding:28px clamp(16px,3vw,40px) 40px;scro
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2M2 18c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2M2 6c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
-<symbol id="i-pearl" viewBox="0 0 24 24"><path d="M12 2 20 6.5v11L12 22l-8-4.5v-11z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-8 4 16 3-8h6"/></symbol>
+<symbol id="i-pearl" viewBox="0 0 24 24"><path d="M12 2 20 6.5v11L12 22l-8-4.5v-11z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-8 4 16 3-8h6"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="i-max" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
 </svg>
 <div class="app paused" id="app">
@@ -306,7 +306,7 @@ main{position:relative;overflow:auto;padding:28px clamp(16px,3vw,40px) 40px;scro
 </div>
 <aside class="drawer" id="drawer" aria-label="Queue"></aside>
 <section class="full" id="full" aria-label="Now playing">
-  <header><button class="ib" id="fClose" aria-label="Close"><svg class="i"><use href="#i-down"/></svg></button><span id="fCtx">Now playing</span><span class="row" style="gap:4px"><button class="ib" id="fShare" aria-label="Share song card"><svg class="i"><use href="#i-share"/></svg></button><button class="ib" id="fLike" aria-label="Like"><svg class="i"><use href="#i-heart"/></svg></button></span></header>
+  <header><button class="ib" id="fClose" aria-label="Close"><svg class="i"><use href="#i-down"/></svg></button><span id="fCtx">Now playing</span><span class="row" style="gap:4px"><button class="ib" id="fEdit" aria-label="Edit song info" hidden><svg class="i"><use href="#i-edit"/></svg></button><button class="ib" id="fShare" aria-label="Share song card"><svg class="i"><use href="#i-share"/></svg></button><button class="ib" id="fLike" aria-label="Like"><svg class="i"><use href="#i-heart"/></svg></button></span></header>
   <div class="stage"><canvas id="vis"></canvas><div class="cv" id="fCover"></div></div>
   <div><div class="meta"><h1 id="fTitle"></h1><p id="fArtist"></p></div>
   <div class="ctl"><div class="seek"><span id="fCur">0:00</span><div class="wave" id="fWave" role="slider" aria-label="Seek" tabindex="0"></div><span id="fDur">0:00</span></div>
@@ -440,13 +440,14 @@ let db=null;
 function openDB(){return new Promise(res=>{try{const q=indexedDB.open('justjhoom',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};q.onsuccess=()=>res(db=q.result);q.onerror=()=>res(null)}catch(e){res(null)}})}
 function idb(mode,fn,store='files'){return new Promise(res=>{if(!db)return res(null);try{const tx=db.transaction(store,mode);const st=tx.objectStore(store);const q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>res(null)}catch(e){res(null)}})}
 function flatWave(seed){const r=rng(seed);return Array.from({length:90},()=>String.fromCharCode(48+14+Math.floor(r()*18))).join('')}
+function applyEdit(t){const e=S.edits&&S.edits[t.id];if(!e)return;if(e.t)t.t=e.t;if(e.a){t.a=e.a;t.af=false}}
 function parseName(raw){let s=(raw||'').replace(/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|webm|amr|3gp|wma)$/i,'').replace(/_+/g,' ');
   s=s.replace(/[\[(【{][^\])】}]*[\])】}]/g,' ').replace(/https?:\S+|www\.\S+|\S+\.(com|in|net|org|fm|co|info|me)\b/gi,' ')
    .replace(/\b(official\s+(music\s+|lyric(al)?\s+)?(video|audio)|lyrics?\s+video|lyrical(\s+video)?|full\s+(video\s+)?song|video\s+song|audio\s+song|\d{3}\s?kbps|kbps|hd|hq|4k|mp3|youtube|vevo)\b/gi,' ')
    .replace(/\s+/g,' ').trim().replace(/^[-–—|·:,\s]+|[-–—|·:,\s]+$/g,'');
   let artist='';const m=s.match(/^(.+?)\s*[-–—|]\s+(.+)$/)||s.match(/^(.+?)\s+[-–—|]\s*(.+)$/);if(m){artist=m[1].trim();s=m[2].trim().replace(/\s+[-–—|]\s+.*$/,'')}
   return {title:s||(raw||'Untitled'),artist}}
-function addTrack(rec){const pn=parseName(rec.name);const t={id:'L'+rec.id,key:rec.key||(rec.name+'|'+(rec.blob&&rec.blob.size)),t:pn.title,a:pn.artist||'On this device',af:!pn.artist,raw:rec.name,m:'local',s:'local',d:rec.d||0,w:rec.w||flatWave(rec.id),h:[330,80,280,190,20][rec.id.charCodeAt(rec.id.length-1)%5],blob:rec.blob,added:rec.added};if(rec.art&&!t.art)t.art=URL.createObjectURL(rec.art);if(!byId[t.id])T.push(t);byId[t.id]=t;return t}
+function addTrack(rec){const pn=parseName(rec.name);const t={id:'L'+rec.id,key:rec.key||(rec.name+'|'+(rec.blob&&rec.blob.size)),t:pn.title,a:pn.artist||'On this device',af:!pn.artist,raw:rec.name,m:'local',s:'local',d:rec.d||0,w:rec.w||flatWave(rec.id),h:[330,80,280,190,20][rec.id.charCodeAt(rec.id.length-1)%5],blob:rec.blob,added:rec.added};applyEdit(t);if(rec.art&&!t.art)t.art=URL.createObjectURL(rec.art);if(!byId[t.id])T.push(t);byId[t.id]=t;return t}
 async function loadLocal(){await openDB();const all=await idb('readonly',st=>st.getAll());if(all&&all.length){all.forEach(r=>wantCover(addTrack(r)));if(['device','library'].includes(route())||route().startsWith('pl-')||route()==='liked')render()}}
 function probe(blob){return new Promise(res=>{const a=new Audio();const u=URL.createObjectURL(blob);let done=false;const fin=v=>{if(done)return;done=true;URL.revokeObjectURL(u);res(v)};a.preload='metadata';a.onloadedmetadata=()=>fin(isFinite(a.duration)?a.duration:0);a.onerror=()=>fin(-1);setTimeout(()=>fin(0),8000);a.src=u})}
 async function waveOf(blob){try{if(blob.size>60e6)return null;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const oc=new OC(1,44100,44100);const buf=await oc.decodeAudioData(await blob.arrayBuffer());const ch=buf.getChannelData(0),N=90,step=Math.floor(ch.length/N);const v=[];for(let k=0;k<N;k++){let s=0;for(let j=k*step;j<(k+1)*step;j+=16)s+=ch[j]*ch[j];v.push(Math.sqrt(s/(step/16)))}const mx=Math.max(...v),lo=Math.min(...v);return v.map(x=>String.fromCharCode(48+4+Math.floor((x-lo)/(mx-lo+1e-9)*36))).join('')}catch(e){return null}}
@@ -500,7 +501,7 @@ function renderNow(){
   const liked=S.liked.includes(t.id);
   $('#np').innerHTML=`<div class="cv" id="npc" title="Open player">${tc(t)}</div><div style="min-width:0"><div class="tt">${esc(t.t)}</div><div class="ta">${esc(t.a)}</div></div><button class="ib ${liked?'on':''}" data-like="${t.id}" aria-label="Like">${ic('heart')}</button>`;
   $('#wave').innerHTML=waveHTML(t);$('#fWave').innerHTML=waveHTML(t);
-  $('#fCover').innerHTML=tc(t);$('#fTitle').textContent=t.t;$('#fArtist').textContent=t.a+' · '+mn(t);
+  $('#fEdit').hidden=t.s!=='local';$('#fCover').innerHTML=tc(t);$('#fTitle').textContent=t.t;$('#fArtist').textContent=t.a+' · '+mn(t);
   $('#fCtx').textContent=ctxName?'Playing from '+ctxName:'Now playing';
   $('#fLike').classList.toggle('on',liked);$('#fLike').dataset.like=t.id;
   renderQueue();
@@ -529,7 +530,7 @@ function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
 function trackMenu(id,btn,pid){
   closeMenu();const m=document.createElement('div');m.className='menu';
   const pls=S.pls.map(p=>`<button data-act="add" data-p="${p.id}">${ic('plus')}Add to ${esc(p.n)}</button>`).join('');
-  m.innerHTML=`<button data-act="next">${ic('next')}Play next</button><button data-act="queue">${ic('queue')}Add to queue</button><button data-act="like">${ic('heart')}${S.liked.includes(id)?'Remove from Liked':'Like'}</button><button data-act="share">${ic('share')}Share song card</button>${id[0]==='D'||id[0]==='L'?`<button data-act="cover">${ic('search')}Find cover</button>`:''}<hr>${pls}<button data-act="new">${ic('plus')}New playlist with this song</button>${pid?`<hr><button data-act="rm">${ic('x')}Remove from this playlist</button>`:''}${id[0]==='L'&&!NATIVE?`<hr><button data-act="del">${ic('x')}Remove from Your music</button>`:''}`;
+  m.innerHTML=`<button data-act="next">${ic('next')}Play next</button><button data-act="queue">${ic('queue')}Add to queue</button><button data-act="like">${ic('heart')}${S.liked.includes(id)?'Remove from Liked':'Like'}</button><button data-act="share">${ic('share')}Share song card</button>${id[0]==='D'||id[0]==='L'?`<button data-act="edit">${ic('edit')}Edit info</button><button data-act="cover">${ic('search')}Find cover</button>`:''}<hr>${pls}<button data-act="new">${ic('plus')}New playlist with this song</button>${pid?`<hr><button data-act="rm">${ic('x')}Remove from this playlist</button>`:''}${id[0]==='L'&&!NATIVE?`<hr><button data-act="del">${ic('x')}Remove from Your music</button>`:''}`;
   document.body.appendChild(m);menuEl=m;
   const r=btn.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.right-mw))+'px';m.style.top=(r.bottom+mh>innerHeight-8?Math.max(8,r.top-mh):r.bottom)+'px';
@@ -538,6 +539,7 @@ function trackMenu(id,btn,pid){
     if(a==='queue'){upNext.push(id);toast('Added to queue');renderQueue()}
     if(a==='like')like(id,btn);
     if(a==='share')shareCard(id);
+    if(a==='edit')setTimeout(()=>editInfo(id),0);
     if(a==='cover'){const t=byId[id];delete S.cov[id];if(t.art&&S.cov[id]===undefined){}toast('Looking for a cover…');coverNow(t).then(r=>toast(r.src?'Cover found':r.err?'Could not reach the internet. Try again later.':`No cover found for "${cleanName(t).query}"`))}
     if(a==='add')addTo(b.dataset.p,id);
     if(a==='new')newPlaylist(id);
@@ -673,7 +675,7 @@ $('#bPrev').onclick=$('#fPrev').onclick=()=>cur&&prev();
 $('#bShuf').onclick=$('#fShuf').onclick=toggleShuffle;
 $('#bRep').onclick=$('#fRep').onclick=cycleRepeat;
 $('#bQueue').onclick=()=>{renderQueue();$('#drawer').classList.toggle('open')};
-$('#bFull').onclick=openFull;$('#fShare').onclick=()=>{if(cur)shareCard(cur.id)};$('#fClose').onclick=()=>$('#full').classList.remove('open');
+$('#bFull').onclick=openFull;$('#fShare').onclick=()=>{if(cur)shareCard(cur.id)};$('#fEdit').onclick=()=>{if(cur)editInfo(cur.id)};$('#fClose').onclick=()=>$('#full').classList.remove('open');
 const vol=$('#vol');vol.value=S.vol;vol.oninput=()=>setVol(+vol.value);
 let sleepT=null;
 $('#bSleep').onclick=e=>{closeMenu();const m=document.createElement('div');m.className='menu';m.innerHTML=`<button data-m="0">Sleep timer off</button>${[15,30,60].map(n=>`<button data-m="${n}">Stop after ${n} minutes</button>`).join('')}<button data-m="end">Stop after this song</button>`;document.body.appendChild(m);menuEl=m;const r=e.currentTarget.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.right-m.offsetWidth))+'px';m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';
@@ -736,7 +738,7 @@ async function offlineUI(){const el=$('#offl');if(!el||NATIVE||!('caches' in win
 
 
 /* cover art for your own songs: picture inside the file, else an online match by title and artist */
-if(!S.cov)S.cov={};if(S.covV!==4){for(const k in S.cov)if(typeof S.cov[k]==='number')delete S.cov[k];S.covV=4}
+if(!S.cov)S.cov={};if(!S.edits)S.edits={};if(S.covV!==4){for(const k in S.cov)if(typeof S.cov[k]==='number')delete S.cov[k];S.covV=4}
 let svT=0;function saveSoon(){clearTimeout(svT);svT=setTimeout(save,1500)}
 function cleanName(t){const p=parseName(t.t);const a=(t.af||/^On this (phone|device)$/.test(t.a||''))?p.artist:t.a;
   const main=(a||'').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b)\s*/i)[0]||'';return {title:p.title,artist:main,query:(p.title+' '+main).trim()}}
@@ -754,7 +756,7 @@ async function id3Pic(blob){try{const hd=new Uint8Array(await blob.slice(0,10).a
       return new Blob([f.slice(q)],{type:mime.includes('/')?mime:'image/jpeg'})}
     p+=10+fs}}catch(e){}return null}
 async function findCover(t){
-  if(t.id[0]==='D'&&JJ){const q=cleanName(t);const r=await JJ.cover({id:+t.id.slice(1),query:q.query,title:q.title,artist:q.artist,online:canOnline(t)});return {src:r&&r.src,err:r&&r.how==='neterr'}}
+  if(t.id[0]==='D'&&JJ){const q=cleanName(t);const r=await JJ.cover({force:!!t.force,id:+t.id.slice(1),query:q.query,title:q.title,artist:q.artist,online:canOnline(t)});return {src:r&&r.src,err:r&&r.how==='neterr'}}
   if(t.id[0]==='L'){const pic=t.blob&&await id3Pic(t.blob);if(pic){const rec=await idb('readonly',st=>st.get(t.id.slice(1)));if(rec){rec.art=pic;await idb('readwrite',st=>st.put(rec))}return {src:URL.createObjectURL(pic)}}
     if(!canOnline(t))return {};if(!navigator.onLine)return {err:true};return {src:await webLookup(t)}}
   return {}}
@@ -765,7 +767,7 @@ function wantCover(t,front){if(!t||t.art||t.s!=='local')return;const c=S.cov[t.i
 async function pumpCov(){if(covBusy)return;covBusy=true;
   while(covQ.length){const t=covQ.shift();if(!byId[t.id]||t.art)continue;await coverNow(t);await new Promise(r=>setTimeout(r,250))}
   covBusy=false}
-async function coverNow(t){let r={};try{r=await findCover(t)||{}}catch(e){r={err:true}}
+async function coverNow(t){let r={};try{r=await findCover(t)||{}}catch(e){r={err:true}}t.force=false;
   if(r.src){S.cov[t.id]=r.src.startsWith('blob:')?'idb':r.src;t.art=r.src;showArt(t)}
   else S.cov[t.id]=r.err?Date.now()-7*864e5+30*60e3:Date.now();saveSoon();return r}
 async function ensureCover(t){if(t.art||t.s!=='local')return;const c=S.cov[t.id];if(typeof c==='number'&&Date.now()-c<7*864e5)return;
@@ -839,12 +841,35 @@ async function shareCard(id){const t=byId[id];if(!t)return;closeMenu();let style
     catch(err){toast('Could not share the card')}busy=false};
   draw()}
 
+
+/* edit a song's name, singer and cover */
+function editInfo(id){const t=byId[id];if(!t||t.s!=='local')return;closeMenu();let pic=null;
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<form><h3>Edit info</h3><label class="ta">Song name<input name="t" maxlength="120"></label><label class="ta">Singer<input name="a" maxlength="120" placeholder="Unknown singer"></label>
+  <div class="row" style="justify-content:flex-start;gap:12px;align-items:center"><div class="cv" style="width:64px;height:64px;border-radius:12px;overflow:hidden;flex:none">${tc(t)}</div><label class="btn" tabindex="0">${ic('plus')}Choose cover<input type="file" accept="image/*" hidden></label></div>
+  <small style="color:var(--mute);line-height:1.4">Change the name or singer and JustJhoom looks for the right cover again.</small>
+  <div class="row"><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Save</button></div></form>`;
+  document.body.appendChild(m);const f=m.querySelector('form');f.t.value=t.t;f.a.value=/^On this (phone|device)$/.test(t.a)?'':t.a;f.t.focus();
+  for(const l of m.querySelectorAll('label.ta'))l.style.cssText='display:flex;flex-direction:column;gap:6px;font-size:14px';
+  m.querySelector('input[type=file]').onchange=e=>{const file=e.target.files[0];if(!file)return;pic=file;m.querySelector('.cv').innerHTML=`<img class="art" src="${URL.createObjectURL(file)}" alt="">`};
+  m.querySelector('[data-x]').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+  f.onsubmit=async e=>{e.preventDefault();const nt=f.t.value.trim()||t.t,na=f.a.value.trim();const changed=nt!==t.t||na!==(/^On this/.test(t.a)?'':t.a);m.remove();
+    S.edits[id]={t:nt,a:na};t.t=nt;if(na){t.a=na;t.af=false}else{t.a=id[0]==='D'?'On this phone':'On this device';t.af=true}save();
+    if(pic)await setOwnCover(t,pic);else if(changed){t.art=null;delete S.cov[id];t.force=true;toast('Saved. Looking for a cover…');coverNow(t).then(r=>toast(r.src?'Cover found':'No cover found online. You can choose one from your photos.'))}
+    else toast('Saved');
+    renderNow();render()}}
+function shrinkImg(file){return new Promise(res=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{const k=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res({blob:b,data:c.toDataURL('image/jpeg',.88)}),'image/jpeg',.88)};i.onerror=()=>res(null);i.src=u})}
+async function setOwnCover(t,file){const im=await shrinkImg(file);if(!im){toast('Could not open that picture');return}
+  if(t.id[0]==='D'&&JJ){try{const r=await JJ.setCover({id:+t.id.slice(1),data:im.data});t.art=r.src;S.cov[t.id]=r.src}catch(e){toast('Could not save the cover');return}}
+  else{const rec=await idb('readonly',st=>st.get(t.id.slice(1)));if(rec){rec.art=im.blob;await idb('readwrite',st=>st.put(rec))}t.art=URL.createObjectURL(im.blob);S.cov[t.id]='idb'}
+  save();showArt(t);renderNow();render();toast('Cover saved')}
+
 /* Android app glue */
 let nState='',nLast=0,nBusy=false;
 function addNative(r){const id='D'+r.id;const known=!!r.artist&&r.artist!=='<unknown>';const pn=parseName(r.title||r.name);const a=known?r.artist:(pn.artist||'On this phone');
   const t=byId[id]||{id,m:'local',s:'local',w:flatWave(id),h:[330,80,280,190,20][r.id%5]};
   Object.assign(t,{folder:r.folder||'',af:!known&&!pn.artist,raw:r.title||r.name,key:'n'+r.id,t:known?(r.title||pn.title):pn.title,a,d:Math.round((r.duration||0)/1000),src:'/jjmedia/'+r.id,added:(r.added||0)*1000});
-  if(!byId[id])T.push(t);byId[id]=t;const c=S.cov[id];if(typeof c==='string'&&c.startsWith('/jjart/'))t.art=c;return t}
+  applyEdit(t);if(!byId[id])T.push(t);byId[id]=t;const c=S.cov[id];if(typeof c==='string'&&c.startsWith('/jjart/'))t.art=c;return t}
 async function nativeScan(quiet){if(!JJ||nBusy)return;nBusy=true;nLast=Date.now();
   try{const r=await JJ.scan();nState=r.granted?'ok':'denied';
     if(r.granted){const seen=new Set();for(const x of r.tracks||[]){seen.add('D'+x.id);addNative(x)}

@@ -138,7 +138,9 @@ public class JJMediaPlugin extends Plugin {
         final String title = call.getString("title", "");
         final String artist = call.getString("artist", "");
         final boolean online = Boolean.TRUE.equals(call.getBoolean("online", true));
+        final boolean force = Boolean.TRUE.equals(call.getBoolean("force", false));
         artPool.execute(() -> {
+            if (force && id >= 0) JJArt.file(getContext(), id).delete();
             JSObject r = new JSObject();
             String how = id < 0 ? null : JJArt.find(getContext(), id, query, title, artist, online);
             if ("neterr".equals(how)) {
@@ -152,6 +154,25 @@ public class JJMediaPlugin extends Plugin {
                 r.put("src", null);
             }
             call.resolve(r);
+        });
+    }
+
+    /** Saves a cover the person picked from their photos. */
+    @PluginMethod
+    public void setCover(final PluginCall call) {
+        final long id = num(call, "id");
+        final String data = call.getString("data", "");
+        artPool.execute(() -> {
+            try {
+                String b64 = data.contains(",") ? data.substring(data.indexOf(',') + 1) : data;
+                File f = JJArt.file(getContext(), id);
+                if (id < 0 || !JJArt.save(Base64.decode(b64, Base64.DEFAULT), f)) throw new Exception("bad picture");
+                JSObject r = new JSObject();
+                r.put("src", "/jjart/" + id + "?v=" + f.lastModified());
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Could not save the cover: " + e.getMessage());
+            }
         });
     }
 
