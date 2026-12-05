@@ -1,0 +1,17 @@
+{
+  "name": "justjhoom-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for JustJhoom (Capacitor)",
+  "scripts": {
+    "copy-web": "node scripts/copy-web.js",
+    "sync": "npm run copy-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.3.8",
+    "@capacitor/core": "8.3.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.8"
+  }
+}
