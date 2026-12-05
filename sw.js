@@ -1,5 +1,5 @@
 // JustJhoom service worker: app shell offline, songs cached for offline play with seeking support.
-const SHELL_CACHE = 'jj-shell-v9';
+const SHELL_CACHE = 'jj-shell-v10';
 const AUDIO_CACHE = 'jj-audio-v1';
 const FONT_CACHE = 'jj-fonts-v1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];

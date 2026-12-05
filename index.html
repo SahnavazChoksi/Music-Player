@@ -530,7 +530,7 @@ function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
 function trackMenu(id,btn,pid){
   closeMenu();const m=document.createElement('div');m.className='menu';
   const pls=S.pls.map(p=>`<button data-act="add" data-p="${p.id}">${ic('plus')}Add to ${esc(p.n)}</button>`).join('');
-  m.innerHTML=`<button data-act="next">${ic('next')}Play next</button><button data-act="queue">${ic('queue')}Add to queue</button><button data-act="like">${ic('heart')}${S.liked.includes(id)?'Remove from Liked':'Like'}</button><button data-act="share">${ic('share')}Share song card</button>${id[0]==='D'||id[0]==='L'?`<button data-act="edit">${ic('edit')}Edit info</button><button data-act="cover">${ic('search')}Search cover again</button>${byId[id]&&byId[id].art?`<button data-act="nocover">${ic('x')}Remove cover</button>`:''}`:''}<hr>${pls}<button data-act="new">${ic('plus')}New playlist with this song</button>${pid?`<hr><button data-act="rm">${ic('x')}Remove from this playlist</button>`:''}${id[0]==='L'&&!NATIVE?`<hr><button data-act="del">${ic('x')}Remove from Your music</button>`:''}`;
+  m.innerHTML=`<button data-act="next">${ic('next')}Play next</button><button data-act="queue">${ic('queue')}Add to queue</button><button data-act="like">${ic('heart')}${S.liked.includes(id)?'Remove from Liked':'Like'}</button><button data-act="share">${ic('share')}Share song card</button>${id[0]==='D'||id[0]==='L'?`<button data-act="edit">${ic('edit')}Edit info</button><button data-act="cover">${ic('search')}Search cover again</button>${id[0]==='D'&&JJ?`<button data-act="delfile" style="color:var(--coral)">${ic('x')}Delete from phone</button>`:''}${byId[id]&&byId[id].art?`<button data-act="nocover">${ic('x')}Remove cover</button>`:''}`:''}<hr>${pls}<button data-act="new">${ic('plus')}New playlist with this song</button>${pid?`<hr><button data-act="rm">${ic('x')}Remove from this playlist</button>`:''}${id[0]==='L'&&!NATIVE?`<hr><button data-act="del">${ic('x')}Remove from Your music</button>`:''}`;
   document.body.appendChild(m);menuEl=m;
   const r=btn.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.right-mw))+'px';m.style.top=(r.bottom+mh>innerHeight-8?Math.max(8,r.top-mh):r.bottom)+'px';
@@ -539,6 +539,7 @@ function trackMenu(id,btn,pid){
     if(a==='queue'){upNext.push(id);toast('Added to queue');renderQueue()}
     if(a==='like')like(id,btn);
     if(a==='share')shareCard(id);
+    if(a==='delfile')deleteSong(id);
     if(a==='edit')setTimeout(()=>editInfo(id),0);
     if(a==='cover'){const t=byId[id];delete S.cov[id];delete S.covOwn[id];delete S.covNo[id];t.art=null;t.force=true;showArt(t);renderNow();toast('Looking for a cover…');coverNow(t).then(r=>{renderNow();render();toast(r.src?'Cover found':r.err?'Could not reach the internet. Try again later.':`No matching cover for "${cleanName(t).query}". You can pick one with Edit info.`)})}
     if(a==='nocover'){const t=byId[id];t.art=null;delete S.cov[id];delete S.covOwn[id];S.covNo[id]=1;save();if(JJ&&id[0]==='D')JJ.removeCover({id:+id.slice(1)}).catch(()=>{});renderNow();render();toast('Cover removed')}
@@ -851,8 +852,8 @@ function editInfo(id){const t=byId[id];if(!t||t.s!=='local')return;closeMenu();l
   m.innerHTML=`<form><h3>Edit info</h3><label class="ta">Song name<input name="t" maxlength="120"></label><label class="ta">Singer<input name="a" maxlength="120" placeholder="Unknown singer"></label>
   <div class="row" style="justify-content:flex-start;gap:12px;align-items:center"><div class="cv" style="width:64px;height:64px;border-radius:12px;overflow:hidden;flex:none">${tc(t)}</div><label class="btn" tabindex="0">${ic('plus')}Choose cover<input type="file" accept="image/*" hidden></label></div>
   <small style="color:var(--mute);line-height:1.4">Change the name or singer and JustJhoom looks for the right cover again${NATIVE&&id[0]==='D'?' and saves it into the song file on your phone':''}.</small>
-  <div class="row"><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Save</button></div></form>`;
-  document.body.appendChild(m);const f=m.querySelector('form');f.t.value=t.t;f.a.value=/^On this (phone|device)$/.test(t.a)?'':t.a;f.t.focus();
+  <div class="row">${S.edits[id]||S.covOwn[id]?`<button type="button" class="btn" data-undo style="margin-right:auto">${ic('rep')}Undo my changes</button>`:''}<button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Save</button></div></form>`;
+  document.body.appendChild(m);const f=m.querySelector('form');f.t.value=t.t;const ub=m.querySelector('[data-undo]');if(ub)ub.onclick=()=>{m.remove();undoEdit(id)};f.a.value=/^On this (phone|device)$/.test(t.a)?'':t.a;f.t.focus();
   for(const l of m.querySelectorAll('label.ta'))l.style.cssText='display:flex;flex-direction:column;gap:6px;font-size:14px';
   m.querySelector('input[type=file]').onchange=e=>{const file=e.target.files[0];if(!file)return;pic=file;m.querySelector('.cv').innerHTML=`<img class="art" src="${URL.createObjectURL(file)}" alt="">`};
   m.querySelector('[data-x]').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
@@ -876,6 +877,30 @@ async function setOwnCover(t,file){const im=await shrinkImg(file);if(!im){toast(
   if(t.id[0]==='D'&&JJ){try{const r=await JJ.setCover({id:+t.id.slice(1),data:im.data});t.art=r.src;S.cov[t.id]=r.src;S.covOwn[t.id]=1}catch(e){toast('Could not save the cover');return}}
   else{const rec=await idb('readonly',st=>st.get(t.id.slice(1)));if(rec){rec.art=im.blob;await idb('readwrite',st=>st.put(rec))}t.art=URL.createObjectURL(im.blob);S.cov[t.id]='idb'}
   delete S.covNo[t.id];save();showArt(t);renderNow();render();toast('Cover saved')}
+
+
+async function undoEdit(id){const t=byId[id];if(!t)return;delete S.edits[id];delete S.covOwn[id];delete S.cov[id];delete S.covNo[id];t.art=null;t.force=true;save();
+  if(id[0]==='D'&&JJ){toast('Putting it back…');
+    try{const r=await JJ.saveToFile({id:+id.slice(1),restore:true});
+      toast(r.denied?'Android said no, so only JustJhoom went back to the original':r.noBackup?'Undone in JustJhoom. This file was changed by an older version, so its name in your files stays as edited.':'Back to the original name, singer and cover')}
+    catch(e){toast('Could not change the file back')}
+    await nativeScan(true)}
+  else{const p=parseName(t.raw||t.t);t.t=p.title;t.a=p.artist||'On this device';t.af=!p.artist;
+    const rec=await idb('readonly',st=>st.get(id.slice(1)));if(rec&&rec.art){delete rec.art;await idb('readwrite',st=>st.put(rec))}toast('Back to the original')}
+  coverNow(t).then(()=>{renderNow();render()});renderNow();render()}
+async function deleteSong(id){const t=byId[id];if(!t||!JJ||id[0]!=='D')return;
+  try{const r=await JJ.deleteSongs({ids:[+id.slice(1)]});if(!r.deleted){toast(r.denied?'Not deleted':'Could not delete that song');return}}
+  catch(e){toast('Could not delete that song');return}
+  if(cur===t)next(true);T.splice(T.indexOf(t),1);delete byId[id];upNext=upNext.filter(x=>x!==id);order=order.filter(x=>x!==id);
+  for(const p of S.pls)p.ids=p.ids.filter(x=>x!==id);S.liked=S.liked.filter(x=>x!==id);delete S.edits[id];delete S.cov[id];save();renderSide();render();toast('Deleted '+t.t)}
+
+/* phone back button: close what is open (dialogs, player, queue) before leaving the page */
+const OV=[];let ovSkip=0;
+function ovPush(el,close){OV.push({el,close});history.pushState({jjov:1},'')}
+function ovGone(el){const i=OV.findIndex(o=>o.el===el);if(i<0)return;OV.splice(i,1);if(history.state&&history.state.jjov){ovSkip++;history.back()}}
+addEventListener('popstate',()=>{if(ovSkip){ovSkip--;return}const o=OV.pop();if(o)o.close()});
+new MutationObserver(ms=>{for(const m of ms){for(const n of m.addedNodes)if(n.classList&&n.classList.contains('modal'))ovPush(n,()=>n.remove());for(const n of m.removedNodes)if(n.classList&&n.classList.contains('modal'))ovGone(n)}}).observe(document.body,{childList:true});
+for(const k of ['full','drawer']){const el=$('#'+k);let was=el.classList.contains('open');new MutationObserver(()=>{const now=el.classList.contains('open');if(now===was)return;was=now;if(now)ovPush(el,()=>el.classList.remove('open'));else ovGone(el)}).observe(el,{attributes:true,attributeFilter:['class']})}
 
 /* Android app glue */
 let nState='',nLast=0,nBusy=false;

@@ -63,6 +63,15 @@ final class JJTag {
         return o.toByteArray();
     }
 
+    /** Bytes taken by the ID3v2 tag at the start of the file (0 when there is none). */
+    static int tagLength(byte[] file) {
+        if (file.length > 10 && file[0] == 'I' && file[1] == 'D' && file[2] == '3') {
+            int n = 10 + syncsafe(file, 6) + (((file[3] & 0xff) == 4 && (file[5] & 0x10) != 0) ? 10 : 0);
+            return Math.min(n, file.length);
+        }
+        return 0;
+    }
+
     static byte[] write(byte[] file, String title, String artist, byte[] coverJpeg) throws Exception {
         int audioStart = 0;
         int ver = 3;
