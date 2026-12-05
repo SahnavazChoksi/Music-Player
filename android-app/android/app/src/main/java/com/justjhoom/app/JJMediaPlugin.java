@@ -1,7 +1,16 @@
 package com.justjhoom.app;
 
 import android.Manifest;
+import android.content.ContentValues;
+import android.content.Intent;
 import android.database.Cursor;
+import android.util.Base64;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
@@ -107,6 +116,88 @@ public class JJMediaPlugin extends Plugin {
         }).start();
     }
 
+    private static final ExecutorService artPool = Executors.newSingleThreadExecutor();
+
+    /** Finds a cover for one song. Resolves {src} (an app address) or {src: null}. */
+    @PluginMethod
+    public void cover(final PluginCall call) {
+        final long id = call.getLong("id", -1L);
+        final String query = call.getString("query", "");
+        final String title = call.getString("title", "");
+        final boolean online = Boolean.TRUE.equals(call.getBoolean("online", true));
+        artPool.execute(() -> {
+            JSObject r = new JSObject();
+            String how = id < 0 ? null : JJArt.find(getContext(), id, query, title, online);
+            if (how != null) {
+                File f = JJArt.file(getContext(), id);
+                r.put("src", "/jjart/" + id + "?v=" + f.lastModified());
+                r.put("how", how);
+            } else {
+                r.put("src", null);
+            }
+            call.resolve(r);
+        });
+    }
+
+    private File writeCard(String b64) throws Exception {
+        if (b64.contains(",")) b64 = b64.substring(b64.indexOf(',') + 1);
+        byte[] png = Base64.decode(b64, Base64.DEFAULT);
+        File dir = new File(getContext().getCacheDir(), "share");
+        dir.mkdirs();
+        File f = new File(dir, "JustJhoom-card.png");
+        try (FileOutputStream fo = new FileOutputStream(f)) {
+            fo.write(png);
+        }
+        return f;
+    }
+
+    /** Opens the share sheet with a song card (Instagram Stories, WhatsApp and so on). */
+    @PluginMethod
+    public void shareImage(PluginCall call) {
+        try {
+            File f = writeCard(call.getString("data", ""));
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("image/png");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            String text = call.getString("text", "");
+            if (!text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(send, "Share song card");
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(chooser);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not share: " + e.getMessage());
+        }
+    }
+
+    /** Saves a song card to the phone's Pictures/JustJhoom folder. */
+    @PluginMethod
+    public void saveImage(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 29) {
+            call.reject("old-android");
+            return;
+        }
+        try {
+            String b64 = call.getString("data", "");
+            if (b64.contains(",")) b64 = b64.substring(b64.indexOf(',') + 1);
+            byte[] png = Base64.decode(b64, Base64.DEFAULT);
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, "JustJhoom-" + System.currentTimeMillis() + ".png");
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/JustJhoom");
+            Uri uri = getContext().getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) throw new Exception("no place to save");
+            try (OutputStream os = getContext().getContentResolver().openOutputStream(uri)) {
+                os.write(png);
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not save: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void requestNotifications(PluginCall call) {
         if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
@@ -123,6 +214,9 @@ public class JJMediaPlugin extends Plugin {
 
     @PluginMethod
     public void setNowPlaying(PluginCall call) {
+        long artId = call.getLong("artId", -1L);
+        File af = artId >= 0 ? JJArt.file(getContext(), artId) : null;
+        PlaybackService.artFile = af != null && af.exists() ? af.getAbsolutePath() : null;
         PlaybackService.update(
             getContext(),
             call.getString("title", "JustJhoom"),
