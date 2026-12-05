@@ -116,12 +116,24 @@ public class JJMediaPlugin extends Plugin {
         }).start();
     }
 
+    /** Reads a whole number sent from the page, whether it arrives as an int, a long, a double or text. */
+    private static long num(PluginCall call, String key) {
+        Object v = call.getData().opt(key);
+        if (v instanceof Number) return ((Number) v).longValue();
+        if (v instanceof String) {
+            try {
+                return Long.parseLong(((String) v).trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        return -1L;
+    }
+
     private static final ExecutorService artPool = Executors.newSingleThreadExecutor();
 
     /** Finds a cover for one song. Resolves {src} (an app address) or {src: null}. */
     @PluginMethod
     public void cover(final PluginCall call) {
-        final long id = call.getLong("id", -1L);
+        final long id = num(call, "id");
         final String query = call.getString("query", "");
         final String title = call.getString("title", "");
         final boolean online = Boolean.TRUE.equals(call.getBoolean("online", true));
@@ -217,7 +229,7 @@ public class JJMediaPlugin extends Plugin {
 
     @PluginMethod
     public void setNowPlaying(PluginCall call) {
-        long artId = call.getLong("artId", -1L);
+        long artId = num(call, "artId");
         File af = artId >= 0 ? JJArt.file(getContext(), artId) : null;
         PlaybackService.artFile = af != null && af.exists() ? af.getAbsolutePath() : null;
         PlaybackService.update(

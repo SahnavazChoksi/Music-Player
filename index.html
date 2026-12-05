@@ -736,7 +736,7 @@ async function offlineUI(){const el=$('#offl');if(!el||NATIVE||!('caches' in win
 
 
 /* cover art for your own songs: picture inside the file, else an online match by title and artist */
-if(!S.cov)S.cov={};if(S.covV!==2){for(const k in S.cov)if(typeof S.cov[k]==='number')delete S.cov[k];S.covV=2}
+if(!S.cov)S.cov={};if(S.covV!==3){for(const k in S.cov)if(typeof S.cov[k]==='number')delete S.cov[k];S.covV=3}
 let svT=0;function saveSoon(){clearTimeout(svT);svT=setTimeout(save,1500)}
 function cleanName(t){const p=parseName(t.t);const a=(t.af||/^On this (phone|device)$/.test(t.a||''))?p.artist:t.a;
   const main=(a||'').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b)\s*/i)[0]||'';return {title:p.title,query:(p.title+' '+main).trim()}}
